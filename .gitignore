@@ -31,3 +31,11 @@ dist-ssr
 # Local archives and generated files
 *.zip
 frontend-code.txt
+# Java / Spring Boot
+target/
+*.class
+*.jar
+*.war
+
+# Eclipse generated settings
+.settings/
