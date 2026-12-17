@@ -1,9 +1,9 @@
-
 package com.banking.backend.config;
 
 import java.util.Arrays;
-import java.util.Collections;
+import java.util.List;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -38,14 +38,14 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
-    // CORS configuration
     @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
+    public CorsConfigurationSource corsConfigurationSource(
+            @Value("${app.frontend-url:http://localhost:5173}") String frontendUrl) {
 
         CorsConfiguration configuration = new CorsConfiguration();
 
         configuration.setAllowedOrigins(
-            Collections.singletonList("http://localhost:5173")
+            List.of("http://localhost:5173", frontendUrl)
         );
 
         configuration.setAllowedMethods(
@@ -67,46 +67,31 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http)
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            CorsConfigurationSource corsConfigurationSource)
             throws Exception {
 
         http
-            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-
+            .cors(cors -> cors.configurationSource(corsConfigurationSource))
             .csrf(csrf -> csrf.disable())
-
             .sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             )
-
             .formLogin(form -> form.disable())
-
             .httpBasic(basic -> basic.disable())
-
             .exceptionHandling(exception -> exception
                 .authenticationEntryPoint(
                     new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)
                 )
             )
-
             .authorizeHttpRequests(auth -> auth
-
-                .requestMatchers(HttpMethod.OPTIONS, "/**")
-                .permitAll()
-
-                .requestMatchers(HttpMethod.POST, "/api/auth/register")
-                .permitAll()
-
-                .requestMatchers(HttpMethod.POST, "/api/auth/login")
-                .permitAll()
-
-                .requestMatchers(HttpMethod.GET, "/api/health")
-                .permitAll()
-
-                .anyRequest()
-                .authenticated()
+                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/auth/register").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
+                .anyRequest().authenticated()
             )
-
             .addFilterBefore(
                 jwtAuthenticationFilter,
                 UsernamePasswordAuthenticationFilter.class
@@ -115,7 +100,6 @@ public class SecurityConfig {
         return http.build();
     }
 
-    // Disable separate servlet registration of JWT filter
     @Bean
     public FilterRegistrationBean<JwtAuthenticationFilter>
             jwtFilterRegistration(JwtAuthenticationFilter filter) {
@@ -128,7 +112,6 @@ public class SecurityConfig {
         return registration;
     }
 
-    // Register CORS filter before Spring Security
     @Bean
     public FilterRegistrationBean<CorsFilter> corsFilterRegistration(
             CorsConfigurationSource corsConfigurationSource) {
